@@ -521,26 +521,26 @@ function renderEmpDetail(e,i){
   html+='</div>';
 
   html+='<div class="row2">';
-  html+='<div class="card"><div class="card-title">'+ic('trending')+' 月中調薪'+(e.raiseDate?'<span class="badge">已生效</span>':'')+(e.raiseDate?'<button type="button" class="clear-link" onclick="updateEmpDBField('+i+',\'raiseDate\',\'\');renderEmpDBList()">清除設定</button>':'')+'</div>';
+  html+='<div class="card"><div class="card-title">'+ic('trending')+' 月中調薪'+(e.raiseDate?empDBStatusBadge(e.raiseDate,+e.raiseNewBase>0):'')+(e.raiseDate?'<button type="button" class="clear-link" onclick="updateEmpDBField('+i+',\'raiseDate\',\'\');renderEmpDBList()">清除設定</button>':'')+'</div>';
   if(e.raiseDate){
     html+='<div class="f-line"><span class="f-label">生效日</span>'+rocDateFields('raise-date-'+i,e.raiseDate,'updateEmpDBField('+i+',\'raiseDate\',readRocDate(\'raise-date-'+i+'\'))')+'</div>';
-    html+='<div class="f-line"><span class="f-label">調薪後</span><input type="number" class="f-input num-input" value="'+(e.raiseNewBase||'')+'" placeholder="例：36000" oninput="updateEmpDBField('+i+',\'raiseNewBase\',+this.value)"></div>';
-    if(!(+e.raiseNewBase>0))html+='<div class="help-text" style="color:#B5533C;font-weight:600">⚠️ 還沒填「調薪後本薪」，薪資計算器會先用原本薪計算（不拆算）。不調薪的話請按右上「清除設定」。</div>';
+    html+='<div class="f-line"><span class="f-label">調薪後</span><input type="number" class="f-input num-input" value="'+(e.raiseNewBase||'')+'" placeholder="例：36000" oninput="updateEmpDBField('+i+',\'raiseNewBase\',+this.value)" onchange="renderEmpDBList()"></div>';
+    if(!(+e.raiseNewBase>0))html+='<div class="help-text" style="color:#B5533C;font-weight:600">還沒填「調薪後本薪」，薪資計算器會先用原本薪計算（不拆算）。不調薪的話請按右上「清除設定」。</div>';
     html+='<button type="button" class="btn btn-fill" style="width:100%;justify-content:center;margin-top:4px" onclick="promoteRaise('+i+')">✓ 套用為正式本薪並清除設定</button>';
     html+='<div class="help-text">生效當月薪資計算器會自動把本薪拆成「生效日前用原本薪、生效日後用調薪後本薪」兩段合計（按30天基準分配，不受大小月影響）；生效月份過了之後直接改用調薪後本薪。確認無誤後按上方按鈕套用為正式本薪。</div>';
   }else{
-    html+='<button type="button" class="btn btn-dashed" onclick="updateEmpDBField('+i+',\'raiseDate\',new Date().toISOString().slice(0,10));renderEmpDBList()">＋設定調薪生效日（例如試用期滿）</button>';
+    html+='<button type="button" class="btn btn-dashed" onclick="updateEmpDBField('+i+',\'raiseDate\',empDBTodayISO());renderEmpDBList()">＋設定調薪生效日（例如試用期滿）</button>';
   }
   html+='</div>';
 
-  html+='<div class="card"><div class="card-title">'+ic('shield')+' 投保級距調整'+(e.gradeEffDate?'<span class="badge">已生效</span>':'')+(e.gradeEffDate?'<button type="button" class="clear-link" onclick="updateEmpDBField('+i+',\'gradeEffDate\',\'\');renderEmpDBList()">清除設定</button>':'')+'</div>';
+  html+='<div class="card"><div class="card-title">'+ic('shield')+' 投保級距調整'+(e.gradeEffDate?empDBStatusBadge(e.gradeEffDate,true):'')+(e.gradeEffDate?'<button type="button" class="clear-link" onclick="updateEmpDBField('+i+',\'gradeEffDate\',\'\');renderEmpDBList()">清除設定</button>':'')+'</div>';
   if(e.gradeEffDate){
     html+='<div class="f-line"><span class="f-label">生效月</span>'+rocYearMonthFields('grade-date-'+i,e.gradeEffDate,'updateEmpDBField('+i+',\'gradeEffDate\',readRocYearMonth(\'grade-date-'+i+'\'))')+'<span style="font-size:12px;color:var(--ink-faint)">（固定當月1號生效）</span></div>';
     html+='<div class="f-line"><span class="f-label">調整後</span><select class="f-select" onchange="updateEmpDBField('+i+',\'gradeNewGrade\',+this.value)">'+empDBInsGradeOptions(e.gradeNewGrade)+'</select></div>';
     html+='<button type="button" class="btn btn-fill" style="width:100%;justify-content:center;margin-top:4px" onclick="promoteGrade('+i+')">✓ 套用為正式級距並清除設定</button>';
     html+='<div class="help-text">生效月份（含）之後直接改用調整後級距試算勞健保（整月套用，不像調薪需要拆算）；生效月之前仍照原級距計算。確認無誤後按上方按鈕套用為正式級距。</div>';
   }else{
-    html+='<button type="button" class="btn btn-dashed" onclick="updateEmpDBField('+i+',\'gradeEffDate\',new Date().toISOString().slice(0,7)+\'-01\');renderEmpDBList()">＋設定調整生效月</button>';
+    html+='<button type="button" class="btn btn-dashed" onclick="updateEmpDBField('+i+',\'gradeEffDate\',empDBTodayISO().slice(0,7)+\'-01\');renderEmpDBList()">＋設定調整生效月</button>';
   }
   html+='</div>';
   html+='</div>';
@@ -676,8 +676,14 @@ function updateEmpDBField(i,field,val){
   const payload={};
   payload[empFieldToColumn(field)]=((field==='account'||field==='raiseDate'||field==='gradeEffDate'||field==='alEntitled'||field==='alTaken'||field==='alAsOf'||field==='alNote')&&val==='')?null:val;
   client.from('employees').update(payload).eq('id',emp.id).then(function(res){
-    if(res.error)console.error(res.error);
-  });
+    if(res.error){console.error(res.error);alert('「'+(emp.name||'')+'」的資料沒有存進雲端（'+res.error.message+'），請重新整理頁面後再填一次。');}
+  },function(err){console.error(err);alert('「'+(emp.name||'')+'」的資料沒有存進雲端（網路連線失敗），請重新整理頁面後再填一次。');});
+}
+function empDBTodayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function empDBStatusBadge(dateISO,filled){
+  if(!filled)return '<span class="badge" style="background:#F6E3DC;color:#B5533C">未填金額</span>';
+  if(String(dateISO)>empDBTodayISO())return '<span class="badge" style="background:#EEE9E4;color:#7A6A5E">待生效</span>';
+  return '<span class="badge">已生效</span>';
 }
 function promoteRaise(i){
   const emp=employeeDB[i];
@@ -794,6 +800,6 @@ function removeAllowance(empId,allowId){
 }
 function exportEmpDB(){const io=document.getElementById('empdb-io');io.style.display='block';io.value=JSON.stringify(employeeDB,null,2);io.focus();io.select();}
 </script>
-<div id="versionStamp" style="position:fixed;bottom:6px;right:10px;font-size:12.5px;color:#999;background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;z-index:9999;">最後更新:2026-11-24</div>
+<div id="versionStamp" style="position:fixed;bottom:6px;right:10px;font-size:12.5px;color:#999;background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;z-index:9999;">最後更新:2026-12-19</div>
 </body>
 </html>
